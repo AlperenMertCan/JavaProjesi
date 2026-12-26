@@ -37,8 +37,9 @@ public class HatirlatmaTask implements Runnable {
         for (Etkinlik etkinlik : etkinlikService.yaklasanEtkinlikler()) {
             // add, numara kümede zaten varsa false döndürür
             if (hatirlatilanlar.add(etkinlik.getEtkinlikNo())) {
-                System.out.println("\n[Hatırlatma] " + etkinlik.getAd() + " etkinliğine "
-                        + etkinlik.kacGunKaldi() + " gün kaldı.");
+                long gun = etkinlik.kacGunKaldi();
+                String zaman = gun == 0 ? " etkinliği bugün." : " etkinliğine " + gun + " gün kaldı.";
+                System.out.println("\n[Hatırlatma] " + etkinlik.getAd() + zaman);
             }
         }
     }
