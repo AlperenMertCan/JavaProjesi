@@ -2,13 +2,20 @@ package service;
 
 import exception.GecersizBilgiException;
 import exception.KontenjanDoluException;
+import java.text.Collator;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import model.AkademikEtkinlik;
 import model.Butce;
 import model.Etkinlik;
+import model.Kulup;
 import model.SosyalEtkinlik;
 import util.GirdiKontrol;
 
@@ -17,6 +24,9 @@ public class EtkinlikService {
 
     private static final int ETKINLIK_ALAN_SAYISI = 13;
     private static final int BUTCE_ALAN_SAYISI = 6;
+    private static final String[] AYLAR =
+            {"Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"};
+    private static final Collator TURKCE_SIRA = Collator.getInstance(GirdiKontrol.TURKCE);
 
     private final KulupService kulupService;
     private final List<Etkinlik> etkinlikler;
@@ -202,6 +212,217 @@ public class EtkinlikService {
 
     // Etkinlik oluşturma, düzenleme ve iptal menüsü
     public void etkinlikMenusu() {
+        int secim;
+        do {
+            System.out.println("\n--- Etkinlik İşlemleri ---");
+            System.out.println("1. Etkinlik oluştur");
+            System.out.println("2. Etkinlik düzenle");
+            System.out.println("3. Etkinlik iptal et");
+            System.out.println("4. Etkinlikleri listele");
+            System.out.println("5. Kulüplere göre listele");
+            System.out.println("6. Aylık etkinlik tablosu");
+            System.out.println("0. Geri");
+            secim = GirdiKontrol.sayiAl("Seçiminiz: ", 0, 6);
+            try {
+                switch (secim) {
+                    case 1:
+                        etkinlikOlustur();
+                        break;
+                    case 2:
+                        etkinlikDuzenle();
+                        break;
+                    case 3:
+                        etkinlikIptalEt();
+                        break;
+                    case 4:
+                        etkinlikListele();
+                        break;
+                    case 5:
+                        kulupleriListele();
+                        break;
+                    case 6:
+                        aylikTabloGoster();
+                        break;
+                    default:
+                        break;
+                }
+            } catch (GecersizBilgiException e) {
+                System.out.println("Hata: " + e.getMessage());
+            }
+        } while (secim != 0);
+    }
+
+    // Klavyeden alınan bilgilerle yeni etkinlik oluşturur
+    private void etkinlikOlustur() {
+        int kulupNo = kulupSec();
+        int tur = GirdiKontrol.sayiAl("Tür (1: Akademik, 2: Sosyal): ", 1, 2);
+        String ad = GirdiKontrol.metinAl("Etkinlik adı: ");
+        String yer = GirdiKontrol.metinAl("Yer: ");
+        LocalDateTime tarih = gelecekTarihAl();
+        int kontenjan = GirdiKontrol.sayiAl("Kontenjan: ", 1, Etkinlik.MAKS_KONTENJAN);
+
+        Etkinlik etkinlik;
+        if (tur == 1) {
+            String konusmaci = GirdiKontrol.metinAl("Konuşmacı: ");
+            String konu = GirdiKontrol.metinAl("Konu: ");
+            int sure = GirdiKontrol.sayiAl("Süre (dakika): ", 1, AkademikEtkinlik.MAKS_SURE);
+            boolean sertifikali = onayAl("Sertifika verilecek mi?");
+            etkinlik = new AkademikEtkinlik(kulupNo, ad, yer, tarih, kontenjan, konusmaci, konu, sure, sertifikali);
+        } else {
+            String tema = GirdiKontrol.metinAl("Tema: ");
+            double ucret = tutarAl("Bilet ücreti (ücretsizse 0): ");
+            int yasSiniri = GirdiKontrol.sayiAl("Yaş sınırı (yoksa 0): ", 0, SosyalEtkinlik.MAKS_YAS_SINIRI);
+            boolean ikramli = onayAl("İkram olacak mı?");
+            etkinlik = new SosyalEtkinlik(kulupNo, ad, yer, tarih, kontenjan, tema, ucret, yasSiniri, ikramli);
+        }
+        etkinlikEkle(etkinlik);
+        System.out.println("Etkinlik oluşturuldu: " + etkinlik);
+    }
+
+    // Etkinliğin seçilen tek bir bilgisini değiştirir
+    private void etkinlikDuzenle() {
+        Etkinlik etkinlik = etkinlikGetir(GirdiKontrol.sayiAl("Etkinlik no: "));
+        System.out.println(etkinlik);
+        System.out.println("1. Ad  2. Yer  3. Tarih  4. Kontenjan  5. Türe özel bilgi  0. Vazgeç");
+        switch (GirdiKontrol.sayiAl("Değişecek bilgi: ", 0, 5)) {
+            case 1:
+                etkinlik.setAd(GirdiKontrol.metinAl("Yeni ad: "));
+                break;
+            case 2:
+                etkinlik.setYer(GirdiKontrol.metinAl("Yeni yer: "));
+                break;
+            case 3:
+                etkinlik.setTarih(gelecekTarihAl());
+                break;
+            case 4:
+                etkinlik.setKontenjan(GirdiKontrol.sayiAl("Yeni kontenjan: "));
+                break;
+            case 5:
+                ozelBilgiDuzenle(etkinlik);
+                break;
+            default:
+                return;
+        }
+        System.out.println("Güncel bilgi: " + etkinlik);
+    }
+
+    // Etkinliğin türünü denetler ve o türe özel bilgiyi değiştirir
+    private void ozelBilgiDuzenle(Etkinlik etkinlik) {
+        if (etkinlik instanceof AkademikEtkinlik) {
+            AkademikEtkinlik akademik = (AkademikEtkinlik) etkinlik;
+            int secim = GirdiKontrol.sayiAl("1. Konuşmacı  2. Konu  3. Süre  4. Sertifika: ", 1, 4);
+            if (secim == 1) {
+                akademik.setKonusmaci(GirdiKontrol.metinAl("Yeni konuşmacı: "));
+            } else if (secim == 2) {
+                akademik.setKonu(GirdiKontrol.metinAl("Yeni konu: "));
+            } else if (secim == 3) {
+                akademik.setSureDakika(GirdiKontrol.sayiAl("Yeni süre (dakika): "));
+            } else {
+                akademik.setSertifikali(onayAl("Sertifika verilecek mi?"));
+            }
+        } else if (etkinlik instanceof SosyalEtkinlik) {
+            SosyalEtkinlik sosyal = (SosyalEtkinlik) etkinlik;
+            int secim = GirdiKontrol.sayiAl("1. Tema  2. Bilet ücreti  3. Yaş sınırı  4. İkram: ", 1, 4);
+            if (secim == 1) {
+                sosyal.setTema(GirdiKontrol.metinAl("Yeni tema: "));
+            } else if (secim == 2) {
+                sosyal.setBiletUcreti(tutarAl("Yeni bilet ücreti: "));
+            } else if (secim == 3) {
+                sosyal.setYasSiniri(GirdiKontrol.sayiAl("Yeni yaş sınırı: "));
+            } else {
+                sosyal.setIkramli(onayAl("İkram olacak mı?"));
+            }
+        }
+    }
+
+    // Onay alarak etkinliği iptal eder, kayıt silinmez
+    private void etkinlikIptalEt() {
+        Etkinlik etkinlik = etkinlikGetir(GirdiKontrol.sayiAl("Etkinlik no: "));
+        if (etkinlik.isIptalEdildi()) {
+            throw new GecersizBilgiException("Bu etkinlik zaten iptal edilmiş.");
+        }
+        System.out.println(etkinlik);
+        if (onayAl("Etkinlik iptal edilsin mi?")) {
+            etkinlik.setIptalEdildi(true);
+            System.out.println("Etkinlik iptal edildi.");
+        } else {
+            System.out.println("İşlemden vazgeçildi.");
+        }
+    }
+
+    // Etkinlikleri seçilen ölçüte göre sıralayıp listeler
+    private void etkinlikListele() {
+        List<Etkinlik> liste = getEtkinlikler();
+        int olcut = GirdiKontrol.sayiAl("Sıralama (1: Tarih, 2: Ad, 3: Doluluk): ", 1, 3);
+        if (olcut == 1) {
+            Collections.sort(liste);
+        } else if (olcut == 2) {
+            // Anonim sınıf: ada göre Türkçe alfabe sırası
+            liste.sort(new Comparator<Etkinlik>() {
+                @Override
+                public int compare(Etkinlik birinci, Etkinlik ikinci) {
+                    return TURKCE_SIRA.compare(birinci.getAd(), ikinci.getAd());
+                }
+            });
+        } else {
+            liste.sort(new DolulukKarsilastirici());
+        }
+        listeYaz(liste);
+    }
+
+    // Etkinlikleri düzenleyen kulübe göre gruplayıp listeler
+    private void kulupleriListele() {
+        Map<String, List<Etkinlik>> gruplar = new TreeMap<>(TURKCE_SIRA);
+        for (Etkinlik etkinlik : getEtkinlikler()) {
+            String kulupAdi = kulupAdi(etkinlik.getKulupNo());
+            if (!gruplar.containsKey(kulupAdi)) {
+                gruplar.put(kulupAdi, new ArrayList<>());
+            }
+            gruplar.get(kulupAdi).add(etkinlik);
+        }
+        for (Map.Entry<String, List<Etkinlik>> grup : gruplar.entrySet()) {
+            System.out.println("\n" + grup.getKey() + " (" + grup.getValue().size() + " etkinlik)");
+            Collections.sort(grup.getValue());
+            listeYaz(grup.getValue());
+        }
+        if (gruplar.isEmpty()) {
+            System.out.println("Kayıt bulunamadı.");
+        }
+    }
+
+    // Seçilen yılın etkinlik sayılarını tür ve ay tablosu olarak gösterir
+    private void aylikTabloGoster() {
+        int yil = GirdiKontrol.sayiAl("Yıl: ", 2000, 2100);
+        String[] turler = {"Akademik", "Sosyal"};
+        int[][] tablo = new int[turler.length][AYLAR.length];
+        Map<String, Integer> toplamlar = new HashMap<>();
+        for (String tur : turler) {
+            toplamlar.put(tur, 0);
+        }
+        for (Etkinlik etkinlik : getEtkinlikler()) {
+            if (etkinlik.isIptalEdildi() || etkinlik.getTarih().getYear() != yil) {
+                continue;
+            }
+            int satir = etkinlik instanceof AkademikEtkinlik ? 0 : 1;
+            tablo[satir][etkinlik.getTarih().getMonthValue() - 1]++;
+            toplamlar.replace(etkinlik.turAdi(), toplamlar.get(etkinlik.turAdi()) + 1);
+        }
+
+        System.out.print(String.format("%-9s", yil));
+        for (String ay : AYLAR) {
+            System.out.print(String.format("%5s", ay));
+        }
+        System.out.println();
+        for (int i = 0; i < tablo.length; i++) {
+            System.out.print(String.format("%-9s", turler[i]));
+            for (int j = 0; j < tablo[i].length; j++) {
+                System.out.print(String.format("%5d", tablo[i][j]));
+            }
+            System.out.println();
+        }
+        for (String tur : turler) {
+            System.out.println(tur + " toplamı: " + toplamlar.get(tur));
+        }
     }
 
     // Etkinlik katılımı ve kontenjan menüsü
@@ -222,6 +443,60 @@ public class EtkinlikService {
 
     // ===== Yardımcı metotlar =====
 
+    // Kulüp numarası sorar, kulüp yoksa exception fırlatır
+    private int kulupSec() {
+        int kulupNo = GirdiKontrol.sayiAl("Kulüp no: ");
+        if (kulupService.kulupBul(kulupNo) == null) {
+            throw new GecersizBilgiException(kulupNo + " numaralı kulüp bulunamadı.");
+        }
+        return kulupNo;
+    }
+
+    // Kulübün adını döndürür, kulüp artık yoksa numarasını yazar
+    private String kulupAdi(int kulupNo) {
+        Kulup kulup = kulupService.kulupBul(kulupNo);
+        return kulup == null ? "Bilinmeyen kulüp (" + kulupNo + ")" : kulup.getAd();
+    }
+
+    // Gelecekte bir tarih girilene kadar yeniden sorar
+    private LocalDateTime gelecekTarihAl() {
+        LocalDateTime tarih = GirdiKontrol.tarihAl("Tarih (gg.aa.yyyy ss:dd): ");
+        while (!tarih.isAfter(LocalDateTime.now())) {
+            System.out.println("Etkinlik tarihi gelecekte olmalı.");
+            tarih = GirdiKontrol.tarihAl("Tarih (gg.aa.yyyy ss:dd): ");
+        }
+        return tarih;
+    }
+
+    // E ya da H girilene kadar sorar, E ise true döndürür
+    private boolean onayAl(String soru) {
+        while (true) {
+            String cevap = GirdiKontrol.metinAl(soru + " (E/H): ");
+            if (cevap.equalsIgnoreCase("E")) {
+                return true;
+            }
+            if (cevap.equalsIgnoreCase("H")) {
+                return false;
+            }
+            System.out.println("Lütfen E ya da H girin.");
+        }
+    }
+
+    // Klavyeden tutar alır ve kuruşa yuvarlar
+    private double tutarAl(String mesaj) {
+        return kurusaYuvarla(GirdiKontrol.ondalikAl(mesaj));
+    }
+
+    // Etkinlikleri alt alta yazar
+    private void listeYaz(List<Etkinlik> liste) {
+        if (liste.isEmpty()) {
+            System.out.println("Kayıt bulunamadı.");
+        }
+        for (Etkinlik etkinlik : liste) {
+            System.out.println(etkinlik);
+        }
+    }
+
     // Numarası verilen etkinliği bulur, yoksa exception fırlatır
     private Etkinlik etkinlikGetir(int etkinlikNo) {
         Etkinlik etkinlik = etkinlikBul(etkinlikNo);
@@ -239,5 +514,15 @@ public class EtkinlikService {
     // Tutarı Türkçe biçimde yazar (1250,50 TL)
     private static String tutarYaz(double tutar) {
         return String.format(GirdiKontrol.TURKCE, "%.2f TL", tutar);
+    }
+
+    // Etkinlikleri doluluk yüzdesine göre çoktan aza sıralar
+    private static class DolulukKarsilastirici implements Comparator<Etkinlik> {
+
+        // İki etkinliğin doluluk yüzdesini karşılaştırır
+        @Override
+        public int compare(Etkinlik birinci, Etkinlik ikinci) {
+            return Float.compare(ikinci.dolulukYuzdesi(), birinci.dolulukYuzdesi());
+        }
     }
 }
