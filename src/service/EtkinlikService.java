@@ -381,6 +381,7 @@ public class EtkinlikService {
         } else if (olcut == 2) {
             // Anonim sınıf: ada göre Türkçe alfabe sırası
             liste.sort(new Comparator<Etkinlik>() {
+                // İki etkinliğin adını Türkçe harf sırasıyla karşılaştırır
                 @Override
                 public int compare(Etkinlik birinci, Etkinlik ikinci) {
                     return TURKCE_SIRA.compare(birinci.getAd(), ikinci.getAd());

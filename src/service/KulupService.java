@@ -90,6 +90,7 @@ public class KulupService {
             case 2:
                 // Anonim sınıf: üye sayısına göre çoktan aza
                 return Depo.siraliKopya(kulupler.hepsi(), new Comparator<Kulup>() {
+                    // İki kulübün üye sayısını karşılaştırır, çok üyeli önce gelir
                     @Override
                     public int compare(Kulup birinci, Kulup ikinci) {
                         return Integer.compare(uyeSayisi(ikinci.getKulupNo()), uyeSayisi(birinci.getKulupNo()));
@@ -98,6 +99,7 @@ public class KulupService {
             case 3:
                 // Anonim sınıf: kuruluş tarihine göre eskiden yeniye
                 return Depo.siraliKopya(kulupler.hepsi(), new Comparator<Kulup>() {
+                    // İki kulübün kuruluş tarihini karşılaştırır, eski olan önce gelir
                     @Override
                     public int compare(Kulup birinci, Kulup ikinci) {
                         return birinci.getKurulusTarihi().compareTo(ikinci.getKurulusTarihi());
