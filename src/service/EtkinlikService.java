@@ -9,14 +9,17 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import model.AkademikEtkinlik;
 import model.Butce;
 import model.Etkinlik;
 import model.Kulup;
 import model.Ogrenci;
+import model.Raporlanabilir;
 import model.SosyalEtkinlik;
 import util.GirdiKontrol;
 
@@ -126,6 +129,17 @@ public class EtkinlikService {
             }
         }
         return kurusaYuvarla(toplam);
+    }
+
+    // Kulübün bütçe kayıtlarını yeni bir listede döndürür
+    public synchronized List<Butce> kulubunButceKayitlari(int kulupNo) {
+        List<Butce> kayitlar = new ArrayList<>();
+        for (Butce kayit : butceKayitlari) {
+            if (kayit.getKulupNo() == kulupNo) {
+                kayitlar.add(kayit);
+            }
+        }
+        return kayitlar;
     }
 
     // Hatırlatma günü gelmiş, iptal edilmemiş ve geçmemiş etkinlikleri döndürür
@@ -471,6 +485,76 @@ public class EtkinlikService {
 
     // Kulüp bütçesi menüsü
     public void butceMenusu() {
+        int secim;
+        do {
+            System.out.println("\n--- Kulüp Bütçesi ---");
+            System.out.println("1. Gelir ekle");
+            System.out.println("2. Gider ekle");
+            System.out.println("3. Bütçe durumu");
+            System.out.println("4. Kulüp raporu");
+            System.out.println("0. Geri");
+            secim = GirdiKontrol.sayiAl("Seçiminiz: ", 0, 4);
+            try {
+                switch (secim) {
+                    case 1:
+                        butceKaydiAl(Butce.GELIR);
+                        break;
+                    case 2:
+                        butceKaydiAl(Butce.GIDER);
+                        break;
+                    case 3:
+                        butceDurumuGoster();
+                        break;
+                    case 4:
+                        kulupRaporuGoster();
+                        break;
+                    default:
+                        break;
+                }
+            } catch (GecersizBilgiException e) {
+                System.out.println("Hata: " + e.getMessage());
+            }
+        } while (secim != 0);
+    }
+
+    // Klavyeden gelir ya da gider bilgisi alıp bütçeye ekler
+    private void butceKaydiAl(char tur) {
+        int kulupNo = kulupSec();
+        double tutar = tutarAl("Tutar (örnek: 1500,50): ");
+        String aciklama = GirdiKontrol.metinAl("Açıklama: ");
+        butceEkle(new Butce(kulupNo, tur, tutar, aciklama));
+        System.out.println("Kayıt eklendi. Yeni bakiye: " + tutarYaz(butceToplami(kulupNo)));
+    }
+
+    // Kulübün gelir, gider ve bakiyesini gösterir
+    private void butceDurumuGoster() {
+        int kulupNo = kulupSec();
+        System.out.println(kulupAdi(kulupNo));
+        System.out.println("Toplam gelir: " + tutarYaz(butceToplami(kulupNo, Butce.GELIR)));
+        System.out.println("Toplam gider: " + tutarYaz(butceToplami(kulupNo, Butce.GIDER)));
+        System.out.println("Bakiye: " + tutarYaz(butceToplami(kulupNo)));
+    }
+
+    // Kulübün etkinlik ve bütçe kayıtlarını tek listede raporlar
+    private void kulupRaporuGoster() {
+        int kulupNo = kulupSec();
+        List<Raporlanabilir> rapor = new ArrayList<>();
+        Set<String> farkliKatilimcilar = new HashSet<>();
+        for (Etkinlik etkinlik : getEtkinlikler()) {
+            if (etkinlik.getKulupNo() == kulupNo) {
+                rapor.add(etkinlik);
+                farkliKatilimcilar.addAll(etkinlik.getKatilimcilar());
+            }
+        }
+        rapor.addAll(kulubunButceKayitlari(kulupNo));
+
+        System.out.println(kulupAdi(kulupNo) + " Raporu");
+        for (Raporlanabilir kayit : rapor) {
+            System.out.println(kayit.raporTarihi().format(GirdiKontrol.GUN_BICIMI) + " | "
+                    + kayit.raporBasligi() + " | " + kayit.raporDetayi());
+        }
+        System.out.println("Bakiye: " + tutarYaz(butceToplami(kulupNo)));
+        System.out.println("Farklı katılımcı sayısı: " + farkliKatilimcilar.size());
     }
 
     // Etkinliklerde arama yapar
