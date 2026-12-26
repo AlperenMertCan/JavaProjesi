@@ -45,6 +45,16 @@ public abstract class Kisi {
         }
     }
 
+    // Metnin yalnızca rakamlardan oluştuğunu kontrol eder
+    protected static void rakamKontrol(String metin, String alanAdi) {
+        String numara = metin.trim();
+        for (int i = 0; i < numara.length(); i++) {
+            if (!Character.isDigit(numara.charAt(i))) {
+                throw new GecersizBilgiException(alanAdi + " yalnızca rakam içermeli.");
+            }
+        }
+    }
+
     // Kişinin adını döndürür
     public String getAd() {
         return ad;
@@ -89,13 +99,8 @@ public abstract class Kisi {
     // Telefon 10-11 rakamdan oluşuyorsa değiştirir
     public void setTelefon(String telefon) {
         metinKontrol(telefon, "Telefon", 10, 11);
-        String numara = telefon.trim();
-        for (int i = 0; i < numara.length(); i++) {
-            if (!Character.isDigit(numara.charAt(i))) {
-                throw new GecersizBilgiException("Telefon yalnızca rakam içermeli.");
-            }
-        }
-        this.telefon = numara;
+        rakamKontrol(telefon, "Telefon");
+        this.telefon = telefon.trim();
     }
 
     // Kişi bilgilerini metne çevirir

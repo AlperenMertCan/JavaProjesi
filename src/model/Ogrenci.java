@@ -1,6 +1,7 @@
 package model;
 
 import exception.GecersizBilgiException;
+import util.GirdiKontrol;
 
 // Üniversite öğrencisi
 public class Ogrenci extends Kisi {
@@ -15,6 +16,7 @@ public class Ogrenci extends Kisi {
                    String bolum, byte sinif, float notOrtalamasi) {
         super(ad, soyad, eposta, telefon);
         metinKontrol(ogrenciNo, "Öğrenci no", 1, 15);
+        rakamKontrol(ogrenciNo, "Öğrenci no");
         this.ogrenciNo = ogrenciNo.trim();
         setBolum(bolum);
         setSinif(sinif);
@@ -103,6 +105,7 @@ public class Ogrenci extends Kisi {
     // Öğrenci bilgilerini metne çevirir
     @Override
     public String toString() {
-        return super.toString() + ", " + bolum + ", " + sinif + ". sınıf, ortalama: " + notOrtalamasi;
+        return super.toString() + ", " + bolum + ", " + sinif + ". sınıf, ortalama: "
+                + String.format(GirdiKontrol.TURKCE, "%.2f", notOrtalamasi);
     }
 }
