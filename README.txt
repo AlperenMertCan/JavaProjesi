@@ -54,9 +54,9 @@ TESTLER (İSTEĞE BAĞLI)
 
   1. junit-platform-console-standalone-1.14.5.jar dosyasını indirin:
      https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.14.5/
-  2. Dosyayı junit.jar adıyla proje kök klasörüne koyun.
+  2. Dosyayı junit.jar adıyla proje klasörünün bir üstündeki klasöre koyun.
   3. Linux ve macOS:
-     javac -encoding UTF-8 -cp junit.jar -sourcepath src:test -d out/test test/service/EtkinlikServiceTest.java test/util/DosyaIslemleriTest.java
+     javac -encoding UTF-8 -cp ../junit.jar -sourcepath src:test -d out/test test/service/EtkinlikServiceTest.java test/util/DosyaIslemleriTest.java
      Windows (komut istemi):
-     javac -encoding UTF-8 -cp junit.jar -sourcepath src;test -d out/test test/service/EtkinlikServiceTest.java test/util/DosyaIslemleriTest.java
-  4. java -jar junit.jar execute --class-path out/test --scan-class-path
+     javac -encoding UTF-8 -cp ../junit.jar -sourcepath src;test -d out/test test/service/EtkinlikServiceTest.java test/util/DosyaIslemleriTest.java
+  4. java -jar ../junit.jar execute --class-path out/test --scan-class-path
