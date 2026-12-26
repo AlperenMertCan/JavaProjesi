@@ -288,13 +288,13 @@ public class EtkinlikService {
             String konusmaci = GirdiKontrol.metinAl("Konuşmacı: ");
             String konu = GirdiKontrol.metinAl("Konu: ");
             int sure = GirdiKontrol.sayiAl("Süre (dakika): ", 1, AkademikEtkinlik.MAKS_SURE);
-            boolean sertifikali = onayAl("Sertifika verilecek mi?");
+            boolean sertifikali = GirdiKontrol.onayAl("Sertifika verilecek mi?");
             etkinlik = new AkademikEtkinlik(kulupNo, ad, yer, tarih, kontenjan, konusmaci, konu, sure, sertifikali);
         } else {
             String tema = GirdiKontrol.metinAl("Tema: ");
             double ucret = tutarAl("Bilet ücreti (ücretsizse 0): ");
             int yasSiniri = GirdiKontrol.sayiAl("Yaş sınırı (yoksa 0): ", 0, SosyalEtkinlik.MAKS_YAS_SINIRI);
-            boolean ikramli = onayAl("İkram olacak mı?");
+            boolean ikramli = GirdiKontrol.onayAl("İkram olacak mı?");
             etkinlik = new SosyalEtkinlik(kulupNo, ad, yer, tarih, kontenjan, tema, ucret, yasSiniri, ikramli);
         }
         etkinlikEkle(etkinlik);
@@ -340,7 +340,7 @@ public class EtkinlikService {
             } else if (secim == 3) {
                 akademik.setSureDakika(GirdiKontrol.sayiAl("Yeni süre (dakika): "));
             } else {
-                akademik.setSertifikali(onayAl("Sertifika verilecek mi?"));
+                akademik.setSertifikali(GirdiKontrol.onayAl("Sertifika verilecek mi?"));
             }
         } else if (etkinlik instanceof SosyalEtkinlik) {
             SosyalEtkinlik sosyal = (SosyalEtkinlik) etkinlik;
@@ -352,7 +352,7 @@ public class EtkinlikService {
             } else if (secim == 3) {
                 sosyal.setYasSiniri(GirdiKontrol.sayiAl("Yeni yaş sınırı: "));
             } else {
-                sosyal.setIkramli(onayAl("İkram olacak mı?"));
+                sosyal.setIkramli(GirdiKontrol.onayAl("İkram olacak mı?"));
             }
         }
     }
@@ -364,7 +364,7 @@ public class EtkinlikService {
             throw new GecersizBilgiException("Bu etkinlik zaten iptal edilmiş.");
         }
         System.out.println(etkinlik);
-        if (onayAl("Etkinlik iptal edilsin mi?")) {
+        if (GirdiKontrol.onayAl("Etkinlik iptal edilsin mi?")) {
             etkinlik.setIptalEdildi(true);
             System.out.println("Etkinlik iptal edildi.");
         } else {
@@ -643,20 +643,6 @@ public class EtkinlikService {
             tarih = GirdiKontrol.tarihAl("Tarih (gg.aa.yyyy ss:dd): ");
         }
         return tarih;
-    }
-
-    // E ya da H girilene kadar sorar, E ise true döndürür
-    private boolean onayAl(String soru) {
-        while (true) {
-            String cevap = GirdiKontrol.metinAl(soru + " (E/H): ");
-            if (cevap.equalsIgnoreCase("E")) {
-                return true;
-            }
-            if (cevap.equalsIgnoreCase("H")) {
-                return false;
-            }
-            System.out.println("Lütfen E ya da H girin.");
-        }
     }
 
     // Klavyeden tutar alır ve kuruşa yuvarlar

@@ -75,6 +75,16 @@ public final class GirdiKontrol {
         }
     }
 
+    // Verilen aralıkta ondalıklı sayı alır, aralık dışındaysa yeniden sorar
+    public static double ondalikAl(String mesaj, double enAz, double enCok) {
+        double sayi = ondalikAl(mesaj);
+        while (sayi < enAz || sayi > enCok) {
+            System.out.println(String.format(TURKCE, "Lütfen %.2f ile %.2f arasında bir sayı girin.", enAz, enCok));
+            sayi = ondalikAl(mesaj);
+        }
+        return sayi;
+    }
+
     // Boş olmayan metin alır, dosya ayırıcısı olan ; karakterini , yapar
     public static String metinAl(String mesaj) {
         String metin;
@@ -85,6 +95,31 @@ public final class GirdiKontrol {
             }
         } while (metin.isEmpty());
         return metin;
+    }
+
+    // Sadece rakamlardan oluşan metin alır, baştaki 0 kaybolmasın diye String döndürür
+    public static String rakamAl(String mesaj, int enAz, int enCok) {
+        while (true) {
+            String metin = satirOku(mesaj);
+            if (metin.matches("[0-9]+") && metin.length() >= enAz && metin.length() <= enCok) {
+                return metin;
+            }
+            System.out.println("Hatalı giriş! " + enAz + "-" + enCok + " rakam girin, başka karakter kullanmayın.");
+        }
+    }
+
+    // E ya da H girilene kadar sorar, E ise true döndürür
+    public static boolean onayAl(String soru) {
+        while (true) {
+            String cevap = metinAl(soru + " (E/H): ");
+            if (cevap.equalsIgnoreCase("E")) {
+                return true;
+            }
+            if (cevap.equalsIgnoreCase("H")) {
+                return false;
+            }
+            System.out.println("Lütfen E ya da H girin.");
+        }
     }
 
     // Tarih ve saat alır, hatalı girişte yeniden sorar
