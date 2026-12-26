@@ -6,12 +6,17 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import model.AkademikEtkinlik;
 import model.Butce;
 import model.Etkinlik;
+import model.SosyalEtkinlik;
 import util.GirdiKontrol;
 
 // Etkinlik, katılım ve bütçe işlemleri
 public class EtkinlikService {
+
+    private static final int ETKINLIK_ALAN_SAYISI = 13;
+    private static final int BUTCE_ALAN_SAYISI = 6;
 
     private final KulupService kulupService;
     private final List<Etkinlik> etkinlikler;
@@ -125,6 +130,72 @@ public class EtkinlikService {
             }
         }
         return yaklasanlar;
+    }
+
+    // ===== Dosya satırları =====
+
+    // Etkinlikleri dosyaya yazılacak satırlara çevirir
+    public synchronized List<String> etkinlikSatirlari() {
+        List<String> satirlar = new ArrayList<>();
+        for (Etkinlik etkinlik : etkinlikler) {
+            satirlar.add(etkinlik.dosyaSatiri());
+        }
+        return satirlar;
+    }
+
+    // Bütçe kayıtlarını dosyaya yazılacak satırlara çevirir
+    public synchronized List<String> butceSatirlari() {
+        List<String> satirlar = new ArrayList<>();
+        for (Butce kayit : butceKayitlari) {
+            satirlar.add(kayit.dosyaSatiri());
+        }
+        return satirlar;
+    }
+
+    // Dosyadan okunan etkinlik satırını sisteme yükler
+    public synchronized void etkinlikYukle(String satir) throws KontenjanDoluException {
+        // Sıra: tür;no;kulüp no;ad;yer;tarih;kontenjan;iptal;katılımcılar;türe özel 4 alan
+        String[] alanlar = satir.split(";", -1);
+        if (alanlar.length != ETKINLIK_ALAN_SAYISI) {
+            throw new GecersizBilgiException("Etkinlik satırındaki alan sayısı yanlış.");
+        }
+        int etkinlikNo = Integer.parseInt(alanlar[1]);
+        int kulupNo = Integer.parseInt(alanlar[2]);
+        LocalDateTime tarih = LocalDateTime.parse(alanlar[5]);
+        int kontenjan = Integer.parseInt(alanlar[6]);
+        if (etkinlikBul(etkinlikNo) != null) {
+            throw new GecersizBilgiException(etkinlikNo + " numaralı etkinlik dosyada birden fazla.");
+        }
+
+        Etkinlik etkinlik;
+        if (alanlar[0].equals("Akademik")) {
+            etkinlik = new AkademikEtkinlik(etkinlikNo, kulupNo, alanlar[3], alanlar[4], tarih, kontenjan,
+                    alanlar[9], alanlar[10], Integer.parseInt(alanlar[11]), Boolean.parseBoolean(alanlar[12]));
+        } else if (alanlar[0].equals("Sosyal")) {
+            etkinlik = new SosyalEtkinlik(etkinlikNo, kulupNo, alanlar[3], alanlar[4], tarih, kontenjan,
+                    alanlar[9], Double.parseDouble(alanlar[10]), Integer.parseInt(alanlar[11]),
+                    Boolean.parseBoolean(alanlar[12]));
+        } else {
+            throw new GecersizBilgiException("Bilinmeyen etkinlik türü: " + alanlar[0]);
+        }
+        etkinlik.setIptalEdildi(Boolean.parseBoolean(alanlar[7]));
+        if (!alanlar[8].isEmpty()) {
+            for (String ogrenciNo : alanlar[8].split(",")) {
+                etkinlik.katilimciEkle(ogrenciNo);
+            }
+        }
+        etkinlikler.add(etkinlik);
+    }
+
+    // Dosyadan okunan bütçe satırını sisteme yükler, bakiye kontrolü yapmaz
+    public synchronized void butceYukle(String satir) {
+        // Sıra: no;kulüp no;tür;tutar;açıklama;tarih
+        String[] alanlar = satir.split(";", -1);
+        if (alanlar.length != BUTCE_ALAN_SAYISI || alanlar[2].length() != 1) {
+            throw new GecersizBilgiException("Bütçe satırı hatalı.");
+        }
+        butceKayitlari.add(new Butce(Integer.parseInt(alanlar[0]), Integer.parseInt(alanlar[1]),
+                alanlar[2].charAt(0), Double.parseDouble(alanlar[3]), alanlar[4], LocalDate.parse(alanlar[5])));
     }
 
     // ===== Menüler: klavye beklerken kilit tutmamak için synchronized değil =====
