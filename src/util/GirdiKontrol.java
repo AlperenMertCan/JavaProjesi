@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.time.format.ResolverStyle;
+import java.util.Locale;
 import java.util.Scanner;
 
 // Klavye girdilerini okuyan ve kontrol eden yardımcı sınıf
@@ -12,6 +13,10 @@ public final class GirdiKontrol {
     // STRICT, 31.02 gibi olmayan tarihlerin kabul edilmesini engeller
     public static final DateTimeFormatter TARIH_BICIMI =
             DateTimeFormatter.ofPattern("dd.MM.uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT);
+    public static final DateTimeFormatter GUN_BICIMI = DateTimeFormatter.ofPattern("dd.MM.uuuu");
+
+    // Tutarların virgülle yazılması ve I/ı, İ/i harflerinin doğru çevrilmesi için
+    public static final Locale TURKCE = Locale.forLanguageTag("tr");
 
     private static final Scanner TARAYICI = new Scanner(System.in);
 
