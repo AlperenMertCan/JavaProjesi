@@ -14,6 +14,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import model.AkademikEtkinlik;
 import model.Butce;
@@ -22,6 +26,7 @@ import model.Kulup;
 import model.Ogrenci;
 import model.Raporlanabilir;
 import model.SosyalEtkinlik;
+import util.DosyaIslemleri;
 import util.GirdiKontrol;
 
 // Etkinlik, katılım ve bütçe işlemleri
@@ -128,6 +133,11 @@ public class EtkinlikService {
         return kurusaYuvarla(toplam);
     }
 
+    // Bütçe kayıtlarının kopyasını döndürür
+    public synchronized List<Butce> getButceKayitlari() {
+        return new ArrayList<>(butceKayitlari);
+    }
+
     // Kulübün bütçe kayıtlarını yeni bir listede döndürür
     public synchronized List<Butce> kulubunButceKayitlari(int kulupNo) {
         return butceKayitlari.stream()
@@ -229,8 +239,9 @@ public class EtkinlikService {
             System.out.println("4. Etkinlikleri listele");
             System.out.println("5. Kulüplere göre listele");
             System.out.println("6. Aylık etkinlik tablosu");
+            System.out.println("7. JSON olarak dışa aktar");
             System.out.println("0. Geri");
-            secim = GirdiKontrol.sayiAl("Seçiminiz: ", 0, 6);
+            secim = GirdiKontrol.sayiAl("Seçiminiz: ", 0, 7);
             try {
                 switch (secim) {
                     case 1:
@@ -250,6 +261,9 @@ public class EtkinlikService {
                         break;
                     case 6:
                         aylikTabloGoster();
+                        break;
+                    case 7:
+                        jsonDisaAktar();
                         break;
                     default:
                         break;
@@ -433,6 +447,31 @@ public class EtkinlikService {
         }
         for (String tur : turler) {
             System.out.println(tur + " toplamı: " + toplamlar.get(tur));
+        }
+    }
+
+    // Etkinlik ve bütçe dosyalarını iki thread'li havuzda aynı anda JSON olarak yazar
+    private void jsonDisaAktar() {
+        List<Etkinlik> etkinlikListesi = getEtkinlikler();
+        List<Butce> butceListesi = getButceKayitlari();
+        ExecutorService havuz = Executors.newFixedThreadPool(2);
+        try {
+            Future<Integer> etkinlikSonucu = havuz.submit(() -> {
+                DosyaIslemleri.etkinlikleriJsonYaz(etkinlikListesi);
+                return etkinlikListesi.size();
+            });
+            Future<Integer> butceSonucu = havuz.submit(() -> {
+                DosyaIslemleri.butceyiJsonYaz(butceListesi);
+                return butceListesi.size();
+            });
+            System.out.println("JSON dosyaları yazıldı: " + etkinlikSonucu.get() + " etkinlik, "
+                    + butceSonucu.get() + " bütçe kaydı.");
+        } catch (ExecutionException e) {
+            System.out.println("Hata: JSON dosyası yazılamadı: " + e.getCause().getMessage());
+        } catch (InterruptedException e) {
+            System.out.println("Dışa aktarma yarıda kesildi.");
+        } finally {
+            havuz.shutdown();
         }
     }
 
