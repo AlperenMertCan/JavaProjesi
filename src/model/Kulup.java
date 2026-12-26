@@ -131,7 +131,7 @@ public class Kulup implements Comparable<Kulup> {
     // Kulüp bilgilerini metne çevirir
     @Override
     public String toString() {
-        return kulupNo + " - " + ad + " | " + kategoriAdiBul(kategori)
+        return ad + " (kulüp no: " + kulupNo + ") | " + kategoriAdiBul(kategori)
                 + " | Kuruluş: " + kurulusTarihi.format(GirdiKontrol.GUN_BICIMI)
                 + " | Danışman: " + (danisman == null ? "atanmadı" : danisman.getUnvan() + " " + danisman.getTamAd());
     }
