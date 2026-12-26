@@ -15,6 +15,8 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
+import model.Butce;
+import model.Etkinlik;
 import service.EtkinlikService;
 import service.KulupService;
 
@@ -25,6 +27,8 @@ public final class DosyaIslemleri {
     private static final String KULUP_DOSYASI = KLASOR + File.separator + "kulup.txt";
     private static final String ETKINLIK_DOSYASI = KLASOR + File.separator + "etkinlik.txt";
     private static final String BUTCE_DOSYASI = KLASOR + File.separator + "butce.txt";
+    private static final String ETKINLIK_JSON = KLASOR + File.separator + "etkinlik.json";
+    private static final String BUTCE_JSON = KLASOR + File.separator + "butce.json";
 
     // Bu sınıftan nesne oluşturulmasını engeller
     private DosyaIslemleri() {
@@ -43,6 +47,59 @@ public final class DosyaIslemleri {
         satirlariYaz(KULUP_DOSYASI, kulupService.kayitSatirlari());
         satirlariYaz(ETKINLIK_DOSYASI, etkinlikService.etkinlikSatirlari());
         satirlariYaz(BUTCE_DOSYASI, etkinlikService.butceSatirlari());
+    }
+
+    // Etkinliklerin ortak bilgilerini ve katılımcılarını JSON dosyasına yazar
+    public static void etkinlikleriJsonYaz(List<Etkinlik> etkinlikler) throws IOException {
+        List<String> nesneler = new ArrayList<>();
+        for (Etkinlik etkinlik : etkinlikler) {
+            List<String> katilimcilar = new ArrayList<>();
+            for (String ogrenciNo : etkinlik.getKatilimcilar()) {
+                katilimcilar.add(jsonMetni(ogrenciNo));
+            }
+            nesneler.add("{\"etkinlikNo\": " + etkinlik.getEtkinlikNo()
+                    + ", \"tur\": " + jsonMetni(etkinlik.turAdi())
+                    + ", \"kulupNo\": " + etkinlik.getKulupNo()
+                    + ", \"ad\": " + jsonMetni(etkinlik.getAd())
+                    + ", \"yer\": " + jsonMetni(etkinlik.getYer())
+                    + ", \"tarih\": " + jsonMetni(etkinlik.getTarih().toString())
+                    + ", \"kontenjan\": " + etkinlik.getKontenjan()
+                    + ", \"iptalEdildi\": " + etkinlik.isIptalEdildi()
+                    + ", \"katilimcilar\": [" + String.join(", ", katilimcilar) + "]}");
+        }
+        satirlariYaz(ETKINLIK_JSON, jsonDizisi(nesneler));
+    }
+
+    // Bütçe kayıtlarını JSON dosyasına yazar
+    public static void butceyiJsonYaz(List<Butce> kayitlar) throws IOException {
+        List<String> nesneler = new ArrayList<>();
+        for (Butce kayit : kayitlar) {
+            nesneler.add("{\"kayitNo\": " + kayit.getKayitNo()
+                    + ", \"kulupNo\": " + kayit.getKulupNo()
+                    + ", \"tur\": " + jsonMetni(String.valueOf(kayit.getTur()))
+                    + ", \"tutar\": " + kayit.getTutar()
+                    + ", \"aciklama\": " + jsonMetni(kayit.getAciklama())
+                    + ", \"tarih\": " + jsonMetni(kayit.getTarih().toString()) + "}");
+        }
+        satirlariYaz(BUTCE_JSON, jsonDizisi(nesneler));
+    }
+
+    // Metni tırnak içine alır; önce \ sonra " kaçırılır, yoksa eklenen \ işaretleri de kaçırılırdı
+    static String jsonMetni(String metin) {
+        String kacirilmis = metin.replace("\\", "\\\\").replace("\"", "\\\"").replace("\t", "\\t");
+        return "\"" + kacirilmis + "\"";
+    }
+
+    // JSON nesnelerini aralarına virgül koyarak bir dizinin satırlarına çevirir
+    static List<String> jsonDizisi(List<String> nesneler) {
+        List<String> satirlar = new ArrayList<>();
+        satirlar.add("[");
+        for (int i = 0; i < nesneler.size(); i++) {
+            String virgul = i < nesneler.size() - 1 ? "," : "";
+            satirlar.add("  " + nesneler.get(i) + virgul);
+        }
+        satirlar.add("]");
+        return satirlar;
     }
 
     // Satırları ilgili servise yükler, bozuk satırı atlar ve dosyanın yedeğini alır
@@ -74,9 +131,9 @@ public final class DosyaIslemleri {
         }
     }
 
-    // Satırları dosyaya yazar, dosyanın eski içeriği silinir
-    private static void satirlariYaz(String yol, List<String> satirlar) throws IOException {
-        new File(KLASOR).mkdirs();
+    // Satırları dosyaya yazar, klasör yoksa oluşturur; testler de kullandığı için paket içi erişimli
+    static void satirlariYaz(String yol, List<String> satirlar) throws IOException {
+        new File(yol).getAbsoluteFile().getParentFile().mkdirs();
         try (BufferedWriter yazici = new BufferedWriter(new FileWriter(yol, StandardCharsets.UTF_8))) {
             for (String satir : satirlar) {
                 yazici.write(satir);
@@ -86,7 +143,7 @@ public final class DosyaIslemleri {
     }
 
     // Dosyayı BufferedReader ile okur, dosya yoksa boş liste döndürür
-    private static List<String> satirlariOku(String yol) throws IOException {
+    static List<String> satirlariOku(String yol) throws IOException {
         List<String> satirlar = new ArrayList<>();
         if (!new File(yol).exists()) {
             return satirlar;
@@ -104,7 +161,7 @@ public final class DosyaIslemleri {
     }
 
     // Dosyayı Scanner ile okur, dosya yoksa boş liste döndürür
-    private static List<String> satirlariTara(String yol) throws IOException {
+    static List<String> satirlariTara(String yol) throws IOException {
         List<String> satirlar = new ArrayList<>();
         File dosya = new File(yol);
         if (!dosya.exists()) {
