@@ -37,7 +37,7 @@ public class KulupUyesi extends Ogrenci implements Onaylanabilir, BildirimGonder
     // Üyenin yetkisini döndürür
     @Override
     public String yetkiAciklamasi() {
-        return "Kulüp etkinliklerine katılabilir.";
+        return "Kulüpte görev alabilir.";
     }
 
     // Bekleyen başvuruyu onaylar
