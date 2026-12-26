@@ -34,6 +34,12 @@ public class Menu {
             "Süresi dolan görevler"};
     private static final String[] ARAMA_MENUSU = {"Geri", "Kulüp adına göre", "Kulüp kategorisine göre", "Etkinlik"};
 
+    // Konsol renkleri için ANSI kodları
+    private static final String CAMGOBEGI = "\u001B[36m";
+    private static final String KIRMIZI = "\u001B[31m";
+    private static final String YESIL = "\u001B[32m";
+    private static final String RENK_SIFIRLA = "\u001B[0m";
+
     // STRICT, 31.02 gibi olmayan tarihlerin kabul edilmesini engeller
     private static final DateTimeFormatter GUN_BICIMI = GirdiKontrol.GUN_BICIMI.withResolverStyle(ResolverStyle.STRICT);
 
@@ -55,7 +61,7 @@ public class Menu {
                 devam = secim != 0;
                 secimiCalistir(secim);
             } catch (GecersizBilgiException e) {
-                System.out.println("Hata: " + e.getMessage());
+                hataYaz("Hata: " + e.getMessage());
             } catch (NoSuchElementException e) {
                 System.out.println("\nKlavye girdisi sona erdi.");
                 devam = false;
@@ -100,7 +106,7 @@ public class Menu {
 
     // Seçenekleri yazar ve kullanıcının seçimini alır, 0. seçenek en sona yazılır
     private int secimAl(String baslik, String[] secenekler) {
-        System.out.println("\n--- " + baslik + " ---");
+        baslikYaz("--- " + baslik + " ---");
         for (int i = 1; i < secenekler.length; i++) {
             System.out.println(i + ". " + secenekler[i]);
         }
@@ -126,7 +132,7 @@ public class Menu {
                     kulupListele();
                 }
             } catch (GecersizBilgiException e) {
-                System.out.println("Hata: " + e.getMessage());
+                hataYaz("Hata: " + e.getMessage());
             }
         } while (secim != 0);
     }
@@ -136,7 +142,7 @@ public class Menu {
         String ad = GirdiKontrol.metinAl("Kulüp adı (3-50 karakter): ");
         char kategori = kategoriAl();
         LocalDate tarih = tarihAl("Kuruluş tarihi (gg.aa.yyyy): ");
-        System.out.println("Kulüp oluşturuldu: " + kulupService.kulupOlustur(ad, kategori, tarih));
+        basariYaz("Kulüp oluşturuldu: " + kulupService.kulupOlustur(ad, kategori, tarih));
     }
 
     // Kulübün seçilen tek bir bilgisini değiştirir
@@ -160,7 +166,7 @@ public class Menu {
                 return;
         }
         kulupService.kulupGuncelle(kulup.getKulupNo(), ad, kategori, tarih);
-        System.out.println("Güncel bilgi: " + kulup);
+        basariYaz("Güncel bilgi: " + kulup);
     }
 
     // Klavyeden alınan danışmanı kulübe atar
@@ -176,7 +182,7 @@ public class Menu {
         String odaNo = GirdiKontrol.metinAl("Oda no: ");
         kulupService.danismanAta(kulup.getKulupNo(),
                 new AkademikDanisman(sicilNo, ad, soyad, eposta, telefon, unvan, bolum, odaNo));
-        System.out.println("Danışman atandı: " + kulup);
+        basariYaz("Danışman atandı: " + kulup);
     }
 
     // Kulüpleri seçilen ölçüte göre listeler
@@ -204,7 +210,7 @@ public class Menu {
                     uyeListele();
                 }
             } catch (GecersizBilgiException e) {
-                System.out.println("Hata: " + e.getMessage());
+                hataYaz("Hata: " + e.getMessage());
             }
         } while (secim != 0);
     }
@@ -218,7 +224,7 @@ public class Menu {
             kulupService.ogrenciEkle(ogrenciAl(ogrenciNo));
         }
         kulupService.basvuruYap(kulupNo, ogrenciNo);
-        System.out.println("Başvuru alındı, onay bekliyor.");
+        basariYaz("Başvuru alındı, onay bekliyor.");
     }
 
     // Klavyeden öğrenci bilgilerini alır
@@ -244,7 +250,7 @@ public class Menu {
         String ogrenciNo = GirdiKontrol.metinAl("Öğrenci no: ");
         boolean onay = GirdiKontrol.sayiAl("Karar (1: Onayla, 2: Reddet): ", 1, 2) == 1;
         kulupService.basvuruSonuclandir(kulupNo, ogrenciNo, onay);
-        System.out.println(onay ? "Başvuru onaylandı." : "Başvuru reddedildi.");
+        basariYaz(onay ? "Başvuru onaylandı." : "Başvuru reddedildi.");
     }
 
     // Onay alarak üyeyi kulüpten çıkarır
@@ -253,7 +259,7 @@ public class Menu {
         String ogrenciNo = GirdiKontrol.metinAl("Öğrenci no: ");
         if (evetMi("Üye kulüpten çıkarılsın mı?")) {
             kulupService.uyeCikar(kulupNo, ogrenciNo);
-            System.out.println("Üye çıkarıldı.");
+            basariYaz("Üye çıkarıldı.");
         }
     }
 
@@ -281,14 +287,14 @@ public class Menu {
                 } else if (secim == 2) {
                     int kulupNo = kulupSec().getKulupNo();
                     kulupService.gorevdenAl(kulupNo, GirdiKontrol.metinAl("Öğrenci no: "));
-                    System.out.println("Üye görevden alındı, üyeliği devam ediyor.");
+                    basariYaz("Üye görevden alındı, üyeliği devam ediyor.");
                 } else if (secim == 3) {
                     kadroGoster();
                 } else if (secim == 4) {
                     suresiDolanlariGoster();
                 }
             } catch (GecersizBilgiException e) {
-                System.out.println("Hata: " + e.getMessage());
+                hataYaz("Hata: " + e.getMessage());
             }
         } while (secim != 0);
     }
@@ -308,13 +314,13 @@ public class Menu {
         LocalDate baslangic = tarihAl("Başlangıç tarihi (gg.aa.yyyy): ");
         short sure = (short) GirdiKontrol.sayiAl("Görev süresi (ay): ", 1, YonetimKuruluUyesi.MAKS_GOREV_SURESI);
         kulupService.gorevAta(kulupNo, ogrenciNo, rol, gorev, baslangic, sure, evetMi("İmza yetkisi olsun mu?"));
-        System.out.println("Görev atandı.");
+        basariYaz("Görev atandı.");
     }
 
     // Danışmanı ve üyeleri yetkileriyle birlikte yazar
     private void kadroGoster() {
         Kulup kulup = kulupSec();
-        System.out.println("\n" + kulup.getAd() + " kadrosu");
+        baslikYaz(kulup.getAd() + " kadrosu");
         for (Kisi kisi : kulupService.kulupKisileri(kulup.getKulupNo())) {
             String satir = kisi.kisiTuru() + ": " + kisi.getTamAd() + " - " + kisi.yetkiAciklamasi();
             if (kisi instanceof KulupUyesi) {
@@ -352,6 +358,21 @@ public class Menu {
 
     // ===== Yardımcı metotlar =====
 
+    // Başlığı camgöbeği renkte yazar
+    private void baslikYaz(String baslik) {
+        System.out.println("\n" + CAMGOBEGI + baslik + RENK_SIFIRLA);
+    }
+
+    // Hata mesajını kırmızı renkte yazar
+    private void hataYaz(String mesaj) {
+        System.out.println(KIRMIZI + mesaj + RENK_SIFIRLA);
+    }
+
+    // Başarı mesajını yeşil renkte yazar
+    private void basariYaz(String mesaj) {
+        System.out.println(YESIL + mesaj + RENK_SIFIRLA);
+    }
+
     // Kulüp numarası sorar, kulüp yoksa exception fırlatır
     private Kulup kulupSec() {
         int kulupNo = GirdiKontrol.sayiAl("Kulüp no: ");
@@ -369,7 +390,7 @@ public class Menu {
             if (metin.length() == 1 && Kulup.kategoriAdiBul(metin.charAt(0)) != null) {
                 return metin.charAt(0);
             }
-            System.out.println("Hatalı giriş! Kategorinin tek harfli kodunu girin.");
+            hataYaz("Hatalı giriş! Kategorinin tek harfli kodunu girin.");
         }
     }
 
@@ -379,7 +400,7 @@ public class Menu {
             try {
                 return tariheCevir(GirdiKontrol.metinAl(mesaj));
             } catch (DateTimeParseException e) {
-                System.out.println("Hatalı tarih! Örnek: 25.12.2026");
+                hataYaz("Hatalı tarih! Örnek: 25.12.2026");
             }
         }
     }
