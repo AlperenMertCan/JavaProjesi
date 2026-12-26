@@ -103,7 +103,8 @@ public abstract class Etkinlik implements KayitOlunabilir, Raporlanabilir, Compa
     // Doluluk bilgisini rapor için döndürür
     @Override
     public String raporDetayi() {
-        return String.format("%d/%d katılımcı, doluluk %%%.1f", katilimcilar.size(), kontenjan, dolulukYuzdesi());
+        return String.format(GirdiKontrol.TURKCE, "%d/%d katılımcı, doluluk %%%.1f",
+                katilimcilar.size(), kontenjan, dolulukYuzdesi()) + (iptalEdildi ? ", iptal edildi" : "");
     }
 
     // Etkinliğin gününü rapor için döndürür

@@ -2,6 +2,7 @@ package model;
 
 import exception.GecersizBilgiException;
 import java.time.LocalDateTime;
+import util.GirdiKontrol;
 
 // Konser ve gezi gibi sosyal etkinlikler
 public class SosyalEtkinlik extends Etkinlik {
@@ -103,7 +104,7 @@ public class SosyalEtkinlik extends Etkinlik {
     // Ortak bilgilere tema, ücret, yaş sınırı ve ikram bilgisini ekler
     @Override
     public String toString() {
-        return super.toString() + " | Tema: " + tema + " | Ücret: " + String.format("%.2f TL", biletUcreti)
-                + " | Yaş sınırı: " + yasSiniri + (ikramli ? " | İkramlı" : "");
+        return super.toString() + " | Tema: " + tema + " | Ücret: "
+                + String.format(GirdiKontrol.TURKCE, "%.2f TL", biletUcreti) + " | Yaş sınırı: " + yasSiniri + (ikramli ? " | İkramlı" : "");
     }
 }

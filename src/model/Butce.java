@@ -2,7 +2,7 @@ package model;
 
 import exception.GecersizBilgiException;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
+import util.GirdiKontrol;
 
 // Kulüp bütçesindeki tek bir gelir ya da gider kaydı
 public class Butce implements Raporlanabilir {
@@ -54,7 +54,7 @@ public class Butce implements Raporlanabilir {
     // İşaretli tutarı rapor için döndürür
     @Override
     public String raporDetayi() {
-        return String.format("%+.2f TL", isaretliTutar());
+        return String.format(GirdiKontrol.TURKCE, "%+.2f TL", isaretliTutar());
     }
 
     // Kayıt tarihini rapor için döndürür
@@ -129,6 +129,6 @@ public class Butce implements Raporlanabilir {
     @Override
     public String toString() {
         return "[" + kayitNo + "] Kulüp " + kulupNo + " | " + raporBasligi() + " | " + raporDetayi() + " | "
-                + tarih.format(DateTimeFormatter.ofPattern("dd.MM.uuuu"));
+                + tarih.format(GirdiKontrol.GUN_BICIMI);
     }
 }
