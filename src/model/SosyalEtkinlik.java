@@ -72,8 +72,8 @@ public class SosyalEtkinlik extends Etkinlik {
 
     // Bilet ücretini kontrol ederek değiştirir
     public void setBiletUcreti(double biletUcreti) {
-        if (biletUcreti < 0) {
-            throw new GecersizBilgiException("Bilet ücreti negatif olamaz.");
+        if (biletUcreti < 0 || Double.isNaN(biletUcreti) || Double.isInfinite(biletUcreti)) {
+            throw new GecersizBilgiException("Bilet ücreti 0 veya daha büyük bir sayı olmalı.");
         }
         this.biletUcreti = biletUcreti;
     }

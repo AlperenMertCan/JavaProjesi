@@ -93,8 +93,8 @@ public class Butce implements Raporlanabilir {
 
     // Tutarı kontrol ederek değiştirir
     public void setTutar(double tutar) {
-        if (tutar <= 0) {
-            throw new GecersizBilgiException("Tutar 0'dan büyük olmalı.");
+        if (tutar <= 0 || Double.isNaN(tutar) || Double.isInfinite(tutar)) {
+            throw new GecersizBilgiException("Tutar 0'dan büyük bir sayı olmalı.");
         }
         this.tutar = tutar;
     }
