@@ -5,8 +5,8 @@ BMT-209 Nesne Yönelimli Programlama Dönem Projesi
 kullanılan bir Java programıdır.
 
 GRUP ÜYELERİ
-  Alperen Mert Can     Öğrenci no:
-  Muratcan Kudailğa    Öğrenci no:
+  Alperen Mert Can
+  Muratcan Kudailğa
 
 JAVA SÜRÜMÜ
   JDK 27 ile geliştirildi. JDK 17 ve üstünde derlenir.
@@ -26,6 +26,17 @@ INTELLIJ IDEA İLE
 
   Windows'ta komut satırı Türkçe karakterleri yanlış gösterebilir. Bu durumda
   programı IntelliJ konsolundan çalıştırın.
+
+ANA MENÜ
+  1. Kulüp işlemleri            Oluşturma, güncelleme, danışman atama, listeleme
+  2. Üyelik işlemleri           Başvuru alma, onay veya ret, üye çıkarma
+  3. Etkinlik işlemleri         Oluşturma, düzenleme, iptal, listeleme, JSON
+  4. Etkinlik katılımı          Etkinliğe kayıt, kayıt silme, kontenjan
+  5. Kulüp bütçesi              Gelir ve gider kaydı, bakiye, kulüp raporu
+  6. Görev ve yönetim kurulu    Görev atama, görevden alma, kulüp kadrosu
+  7. Arama                      Kulüp adı, kulüp kategorisi veya etkinlik
+  8. Etkinlik katılım geçmişi   Bir öğrencinin katıldığı etkinlikler
+  0. Çıkış                      Verileri kaydeder ve programı kapatır
 
 VERİ DOSYALARI
   Veriler, programın çalıştırıldığı klasördeki veri/ klasöründe tutulur.
@@ -56,7 +67,7 @@ TESTLER (İSTEĞE BAĞLI)
      https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.14.5/
   2. Dosyayı junit.jar adıyla proje klasörünün bir üstündeki klasöre koyun.
   3. Linux ve macOS:
-     javac -encoding UTF-8 -cp ../junit.jar -sourcepath src:test -d out/test test/service/EtkinlikServiceTest.java test/util/DosyaIslemleriTest.java
+     javac -encoding UTF-8 -cp ../junit.jar -sourcepath src:test -d out/test test/service/EtkinlikServiceTest.java test/service/KulupServiceTest.java test/util/DosyaIslemleriTest.java test/util/DepoTest.java
      Windows (komut istemi):
-     javac -encoding UTF-8 -cp ../junit.jar -sourcepath src;test -d out/test test/service/EtkinlikServiceTest.java test/util/DosyaIslemleriTest.java
+     javac -encoding UTF-8 -cp ../junit.jar -sourcepath src;test -d out/test test/service/EtkinlikServiceTest.java test/service/KulupServiceTest.java test/util/DosyaIslemleriTest.java test/util/DepoTest.java
   4. java -jar ../junit.jar execute --class-path out/test --scan-class-path
