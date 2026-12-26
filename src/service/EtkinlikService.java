@@ -578,7 +578,10 @@ public class EtkinlikService {
         for (Etkinlik etkinlik : getEtkinlikler()) {
             if (etkinlik.getKulupNo() == kulupNo) {
                 rapor.add(etkinlik);
-                farkliKatilimcilar.addAll(etkinlik.getKatilimcilar());
+                // İptal edilen etkinliğin katılımcıları sayılmaz
+                if (!etkinlik.isIptalEdildi()) {
+                    farkliKatilimcilar.addAll(etkinlik.getKatilimcilar());
+                }
             }
         }
         rapor.addAll(kulubunButceKayitlari(kulupNo));
@@ -597,7 +600,7 @@ public class EtkinlikService {
         listeYaz(etkinlikBul(GirdiKontrol.metinAl("Aranacak kelime (ad, yer veya tür): ")));
     }
 
-    // Öğrencinin etkinlik katılım geçmişini gösterir
+    // Öğrencinin etkinlik katılım geçmişini gösterir, iptal edilenler toplama girmez
     public void katilimGecmisiGoster() {
         String ogrenciNo = GirdiKontrol.metinAl("Öğrenci no: ");
         if (kulupService.ogrenciBul(ogrenciNo) == null) {
@@ -609,6 +612,10 @@ public class EtkinlikService {
         int sayi = 0;
         for (Etkinlik etkinlik : liste) {
             if (!etkinlik.getKatilimcilar().contains(ogrenciNo)) {
+                continue;
+            }
+            if (etkinlik.isIptalEdildi()) {
+                System.out.println("(iptal) " + etkinlik);
                 continue;
             }
             String durum = etkinlik.getTarih().isBefore(LocalDateTime.now()) ? "geçmiş" : "yaklaşan";
