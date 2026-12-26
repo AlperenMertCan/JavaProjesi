@@ -3,6 +3,12 @@ package model;
 // Bir öğrencinin bir kulüpteki üyeliği
 public class KulupUyesi extends Ogrenci implements Onaylanabilir, BildirimGonderilebilir {
 
+    // Üyenin öğrenci bilgilerini üst sınıfa iletir
+    public KulupUyesi(String ogrenciNo, String ad, String soyad, String eposta, String telefon,
+                      String bolum, byte sinif, float notOrtalamasi) {
+        super(ogrenciNo, ad, soyad, eposta, telefon, bolum, sinif, notOrtalamasi);
+    }
+
     // Üyelik başvurusunu onaylar
     @Override
     public void onayla() {
