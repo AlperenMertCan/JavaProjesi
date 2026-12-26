@@ -9,6 +9,9 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
@@ -42,9 +45,10 @@ public final class DosyaIslemleri {
         satirlariYaz(BUTCE_DOSYASI, etkinlikService.butceSatirlari());
     }
 
-    // Satırları ilgili servise yükler, bozuk satırı uyarı yazıp atlar
-    private static void satirlariYukle(String yol, List<String> satirlar,
-                                       KulupService kulupService, EtkinlikService etkinlikService) {
+    // Satırları ilgili servise yükler, bozuk satırı atlar ve dosyanın yedeğini alır
+    private static void satirlariYukle(String yol, List<String> satirlar, KulupService kulupService,
+                                       EtkinlikService etkinlikService) throws IOException {
+        boolean atlananVar = false;
         for (String satir : satirlar) {
             try {
                 if (yol.equals(KULUP_DOSYASI)) {
@@ -55,11 +59,18 @@ public final class DosyaIslemleri {
                     etkinlikService.butceYukle(satir);
                 }
             } catch (GecersizBilgiException | KontenjanDoluException e) {
+                atlananVar = true;
                 System.out.println("Uyarı: " + yol + " içinde geçersiz satır atlandı: " + satir
                         + " (" + e.getMessage() + ")");
             } catch (RuntimeException e) {
+                atlananVar = true;
                 System.out.println("Uyarı: " + yol + " içinde bozuk satır atlandı: " + satir);
             }
+        }
+        if (atlananVar) {
+            // Sonraki kayıt dosyayı baştan yazar, atlanan satırlar yedekte kalsın
+            Files.copy(Path.of(yol), Path.of(yol + ".yedek"), StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("Dosyanın eski hali saklandı: " + yol + ".yedek");
         }
     }
 
