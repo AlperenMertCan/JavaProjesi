@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import model.AkademikEtkinlik;
 import model.Butce;
 import model.Etkinlik;
@@ -68,14 +69,10 @@ public class EtkinlikService {
     // Kelimeyi ad, yer ve türde arar, büyük küçük harf ayırmaz
     public synchronized List<Etkinlik> etkinlikBul(String kelime) {
         String aranan = kelime.toLowerCase(GirdiKontrol.TURKCE);
-        List<Etkinlik> bulunanlar = new ArrayList<>();
-        for (Etkinlik etkinlik : etkinlikler) {
-            String metin = etkinlik.getAd() + " " + etkinlik.getYer() + " " + etkinlik.turAdi();
-            if (metin.toLowerCase(GirdiKontrol.TURKCE).contains(aranan)) {
-                bulunanlar.add(etkinlik);
-            }
-        }
-        return bulunanlar;
+        return etkinlikler.stream()
+                .filter(e -> (e.getAd() + " " + e.getYer() + " " + e.turAdi())
+                        .toLowerCase(GirdiKontrol.TURKCE).contains(aranan))
+                .collect(Collectors.toList());
     }
 
     // Öğrenciyi etkinliğe kaydeder, kural dışı durumda exception fırlatır
@@ -133,13 +130,9 @@ public class EtkinlikService {
 
     // Kulübün bütçe kayıtlarını yeni bir listede döndürür
     public synchronized List<Butce> kulubunButceKayitlari(int kulupNo) {
-        List<Butce> kayitlar = new ArrayList<>();
-        for (Butce kayit : butceKayitlari) {
-            if (kayit.getKulupNo() == kulupNo) {
-                kayitlar.add(kayit);
-            }
-        }
-        return kayitlar;
+        return butceKayitlari.stream()
+                .filter(kayit -> kayit.getKulupNo() == kulupNo)
+                .collect(Collectors.toList());
     }
 
     // Hatırlatma günü gelmiş, iptal edilmemiş ve geçmemiş etkinlikleri döndürür
@@ -368,7 +361,7 @@ public class EtkinlikService {
     // Etkinlikleri seçilen ölçüte göre sıralayıp listeler
     private void etkinlikListele() {
         List<Etkinlik> liste = getEtkinlikler();
-        int olcut = GirdiKontrol.sayiAl("Sıralama (1: Tarih, 2: Ad, 3: Doluluk): ", 1, 3);
+        int olcut = GirdiKontrol.sayiAl("Sıralama (1: Tarih, 2: Ad, 3: Doluluk, 4: Kontenjan): ", 1, 4);
         if (olcut == 1) {
             Collections.sort(liste);
         } else if (olcut == 2) {
@@ -379,8 +372,11 @@ public class EtkinlikService {
                     return TURKCE_SIRA.compare(birinci.getAd(), ikinci.getAd());
                 }
             });
-        } else {
+        } else if (olcut == 3) {
             liste.sort(new DolulukKarsilastirici());
+        } else {
+            // Lambda: kontenjana göre çoktan aza
+            liste.sort((birinci, ikinci) -> ikinci.getKontenjan() - birinci.getKontenjan());
         }
         listeYaz(liste);
     }
