@@ -6,12 +6,12 @@ public class SistemYoneticisi {
     private static SistemYoneticisi ornek;
 
     private final KulupService kulupService;
-    // private final EtkinlikService etkinlikService;
+    private final EtkinlikService etkinlikService;
 
     // Dışarıdan nesne oluşturulmasını engeller
     private SistemYoneticisi() {
         kulupService = new KulupService();
-        // etkinlikService = new EtkinlikService(kulupService);
+        etkinlikService = new EtkinlikService(kulupService);
     }
 
     // Sınıfın tek nesnesini döndürür
@@ -28,7 +28,7 @@ public class SistemYoneticisi {
     }
 
     // Etkinlik servisini döndürür
-    // public EtkinlikService getEtkinlikService() {
-    //     return etkinlikService;
-    // }
+    public EtkinlikService getEtkinlikService() {
+        return etkinlikService;
+    }
 }
