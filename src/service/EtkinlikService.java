@@ -559,10 +559,28 @@ public class EtkinlikService {
 
     // Etkinliklerde arama yapar
     public void etkinlikAra() {
+        listeYaz(etkinlikBul(GirdiKontrol.metinAl("Aranacak kelime (ad, yer veya tür): ")));
     }
 
     // Öğrencinin etkinlik katılım geçmişini gösterir
     public void katilimGecmisiGoster() {
+        String ogrenciNo = GirdiKontrol.metinAl("Öğrenci no: ");
+        if (kulupService.ogrenciBul(ogrenciNo) == null) {
+            System.out.println("Hata: " + ogrenciNo + " numaralı öğrenci bulunamadı.");
+            return;
+        }
+        List<Etkinlik> liste = getEtkinlikler();
+        Collections.sort(liste);
+        int sayi = 0;
+        for (Etkinlik etkinlik : liste) {
+            if (!etkinlik.getKatilimcilar().contains(ogrenciNo)) {
+                continue;
+            }
+            String durum = etkinlik.getTarih().isBefore(LocalDateTime.now()) ? "geçmiş" : "yaklaşan";
+            System.out.println("(" + durum + ") " + etkinlik);
+            sayi++;
+        }
+        System.out.println("Toplam katılım: " + sayi);
     }
 
     // ===== Yardımcı metotlar =====
