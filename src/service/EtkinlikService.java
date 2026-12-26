@@ -16,6 +16,7 @@ import model.AkademikEtkinlik;
 import model.Butce;
 import model.Etkinlik;
 import model.Kulup;
+import model.Ogrenci;
 import model.SosyalEtkinlik;
 import util.GirdiKontrol;
 
@@ -427,6 +428,45 @@ public class EtkinlikService {
 
     // Etkinlik katılımı ve kontenjan menüsü
     public void katilimMenusu() {
+        int secim;
+        do {
+            System.out.println("\n--- Etkinlik Katılımı ---");
+            System.out.println("1. Etkinliğe katıl");
+            System.out.println("2. Katılımı iptal et");
+            System.out.println("3. Katılımcıları göster");
+            System.out.println("0. Geri");
+            secim = GirdiKontrol.sayiAl("Seçiminiz: ", 0, 3);
+            if (secim == 0) {
+                break;
+            }
+            int etkinlikNo = GirdiKontrol.sayiAl("Etkinlik no: ");
+            try {
+                if (secim == 1) {
+                    katilimEkle(etkinlikNo, GirdiKontrol.metinAl("Öğrenci no: "));
+                    System.out.println("Kayıt yapıldı. Kalan yer: " + etkinlikGetir(etkinlikNo).bosKontenjan());
+                } else if (secim == 2) {
+                    katilimSil(etkinlikNo, GirdiKontrol.metinAl("Öğrenci no: "));
+                    System.out.println("Katılım iptal edildi.");
+                } else {
+                    katilimcilariGoster(etkinlikNo);
+                }
+            } catch (KontenjanDoluException e) {
+                System.out.println("Kontenjan dolu: " + e.getMessage());
+            } catch (GecersizBilgiException e) {
+                System.out.println("Hata: " + e.getMessage());
+            }
+        } while (secim != 0);
+    }
+
+    // Etkinliğin katılımcılarını numara ve ad soyad ile yazar
+    private void katilimcilariGoster(int etkinlikNo) {
+        Etkinlik etkinlik = etkinlikGetir(etkinlikNo);
+        System.out.println(etkinlik.raporBasligi() + " | " + etkinlik.raporDetayi());
+        for (String ogrenciNo : etkinlik.getKatilimcilar()) {
+            Ogrenci ogrenci = kulupService.ogrenciBul(ogrenciNo);
+            String adSoyad = ogrenci == null ? "(öğrenci kaydı yok)" : ogrenci.getAd() + " " + ogrenci.getSoyad();
+            System.out.println(ogrenciNo + " - " + adSoyad);
+        }
     }
 
     // Kulüp bütçesi menüsü
