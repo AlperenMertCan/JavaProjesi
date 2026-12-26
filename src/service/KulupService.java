@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import model.AkademikDanisman;
 import model.BasvuruDurumu;
 import model.BildirimGonderilebilir;
@@ -109,24 +110,17 @@ public class KulupService {
 
     // Kelimeyi kulüp adında arar, büyük küçük harf ayırmaz
     public synchronized List<Kulup> kulupAra(String kelime) {
-        List<Kulup> bulunanlar = new ArrayList<>();
-        for (Kulup kulup : siraliKulupler(1)) {
-            if (kucukHarf(kulup.getAd()).contains(kucukHarf(kelime))) {
-                bulunanlar.add(kulup);
-            }
-        }
-        return bulunanlar;
+        String aranan = kucukHarf(kelime);
+        return siraliKulupler(1).stream()
+                .filter(kulup -> kucukHarf(kulup.getAd()).contains(aranan))
+                .collect(Collectors.toList());
     }
 
     // Verilen kategorideki kulüpleri bulur
     public synchronized List<Kulup> kulupAra(char kategori) {
-        List<Kulup> bulunanlar = new ArrayList<>();
-        for (Kulup kulup : siraliKulupler(1)) {
-            if (kulup.getKategori() == Character.toUpperCase(kategori)) {
-                bulunanlar.add(kulup);
-            }
-        }
-        return bulunanlar;
+        return siraliKulupler(1).stream()
+                .filter(kulup -> kulup.getKategori() == Character.toUpperCase(kategori))
+                .collect(Collectors.toList());
     }
 
     // ===== Öğrenci ve üyelik işlemleri =====
@@ -185,12 +179,10 @@ public class KulupService {
 
     // Öğrencinin kulüpteki üyeliğini bulur, yoksa null döndürür
     public synchronized KulupUyesi uyeBul(int kulupNo, String ogrenciNo) {
-        for (KulupUyesi uye : uyeleriGetir(kulupNo)) {
-            if (uye.getOgrenciNo().equals(ogrenciNo)) {
-                return uye;
-            }
-        }
-        return null;
+        return uyeleriGetir(kulupNo).stream()
+                .filter(uye -> uye.getOgrenciNo().equals(ogrenciNo))
+                .findFirst()
+                .orElse(null);
     }
 
     // Kulübün bütün üyelik kayıtlarını döndürür
@@ -201,13 +193,9 @@ public class KulupService {
 
     // Kulübün verilen durumdaki üyelik kayıtlarını döndürür
     public synchronized List<KulupUyesi> uyeleriGetir(int kulupNo, BasvuruDurumu durum) {
-        List<KulupUyesi> secilenler = new ArrayList<>();
-        for (KulupUyesi uye : uyeleriGetir(kulupNo)) {
-            if (uye.getDurum() == durum) {
-                secilenler.add(uye);
-            }
-        }
-        return secilenler;
+        return uyeleriGetir(kulupNo).stream()
+                .filter(uye -> uye.getDurum() == durum)
+                .collect(Collectors.toList());
     }
 
     // Kulübün onaylı üye sayısını döndürür
