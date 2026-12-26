@@ -175,8 +175,8 @@ public class Menu {
         String sicilNo = GirdiKontrol.metinAl("Sicil no: ");
         String ad = GirdiKontrol.metinAl("Ad: ");
         String soyad = GirdiKontrol.metinAl("Soyad: ");
-        String eposta = GirdiKontrol.metinAl("E-posta: ");
-        String telefon = GirdiKontrol.metinAl("Telefon (10-11 rakam): ");
+        String eposta = epostaAl();
+        String telefon = GirdiKontrol.rakamAl("Telefon (10-11 rakam): ", 10, 11);
         String unvan = GirdiKontrol.metinAl("Unvan (örnek: Dr.): ");
         String bolum = GirdiKontrol.metinAl("Bölüm: ");
         String odaNo = GirdiKontrol.metinAl("Oda no: ");
@@ -218,7 +218,7 @@ public class Menu {
     // Üyelik başvurusu alır, öğrenci kayıtlı değilse önce kaydeder
     private void basvuruAl() {
         int kulupNo = kulupSec().getKulupNo();
-        String ogrenciNo = GirdiKontrol.metinAl("Öğrenci no (yalnızca rakam): ");
+        String ogrenciNo = GirdiKontrol.rakamAl("Öğrenci no (yalnızca rakam): ", 1, 15);
         if (kulupService.ogrenciBul(ogrenciNo) == null) {
             System.out.println("Öğrenci kayıtlı değil, bilgilerini girin.");
             kulupService.ogrenciEkle(ogrenciAl(ogrenciNo));
@@ -231,11 +231,11 @@ public class Menu {
     private Ogrenci ogrenciAl(String ogrenciNo) {
         String ad = GirdiKontrol.metinAl("Ad: ");
         String soyad = GirdiKontrol.metinAl("Soyad: ");
-        String eposta = GirdiKontrol.metinAl("E-posta: ");
-        String telefon = GirdiKontrol.metinAl("Telefon (10-11 rakam): ");
+        String eposta = epostaAl();
+        String telefon = GirdiKontrol.rakamAl("Telefon (10-11 rakam): ", 10, 11);
         String bolum = GirdiKontrol.metinAl("Bölüm: ");
         byte sinif = (byte) GirdiKontrol.sayiAl("Sınıf (1-6): ", 1, 6);
-        float ortalama = (float) GirdiKontrol.ondalikAl("Not ortalaması (0-4, örnek: 3,25): ");
+        float ortalama = (float) GirdiKontrol.ondalikAl("Not ortalaması (0-4, örnek: 3,25): ", 0, 4);
         return new Ogrenci(ogrenciNo, ad, soyad, eposta, telefon, bolum, sinif, ortalama);
     }
 
@@ -257,7 +257,7 @@ public class Menu {
     private void uyeCikar() {
         int kulupNo = kulupSec().getKulupNo();
         String ogrenciNo = GirdiKontrol.metinAl("Öğrenci no: ");
-        if (evetMi("Üye kulüpten çıkarılsın mı?")) {
+        if (GirdiKontrol.onayAl("Üye kulüpten çıkarılsın mı?")) {
             kulupService.uyeCikar(kulupNo, ogrenciNo);
             basariYaz("Üye çıkarıldı.");
         }
@@ -313,7 +313,7 @@ public class Menu {
         String gorev = baskan ? "Başkan" : GirdiKontrol.metinAl("Görev (örnek: Sayman): ");
         LocalDate baslangic = tarihAl("Başlangıç tarihi (gg.aa.yyyy): ");
         short sure = (short) GirdiKontrol.sayiAl("Görev süresi (ay): ", 1, YonetimKuruluUyesi.MAKS_GOREV_SURESI);
-        kulupService.gorevAta(kulupNo, ogrenciNo, rol, gorev, baslangic, sure, evetMi("İmza yetkisi olsun mu?"));
+        kulupService.gorevAta(kulupNo, ogrenciNo, rol, gorev, baslangic, sure, GirdiKontrol.onayAl("İmza yetkisi olsun mu?"));
         basariYaz("Görev atandı.");
     }
 
@@ -410,8 +410,13 @@ public class Menu {
         return LocalDate.parse(metin, GUN_BICIMI);
     }
 
-    // Evet hayır sorusu sorar, 1 girilirse true döndürür
-    private boolean evetMi(String soru) {
-        return GirdiKontrol.sayiAl(soru + " (1: Evet, 0: Hayır): ", 0, 1) == 1;
+    // İçinde @ olan bir e-posta girilene kadar yeniden sorar
+    private String epostaAl() {
+        String eposta = GirdiKontrol.metinAl("E-posta: ");
+        while (!eposta.contains("@")) {
+            hataYaz("Hatalı giriş! E-posta @ içermeli.");
+            eposta = GirdiKontrol.metinAl("E-posta: ");
+        }
+        return eposta;
     }
 }
