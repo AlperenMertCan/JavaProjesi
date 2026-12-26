@@ -43,6 +43,9 @@ public abstract class Kisi {
         if (uzunluk < enAz || uzunluk > enCok) {
             throw new GecersizBilgiException(alanAdi + " " + enAz + "-" + enCok + " karakter olmalı.");
         }
+        if (metin.contains(";")) {
+            throw new GecersizBilgiException(alanAdi + " ; karakteri içeremez.");
+        }
     }
 
     // Metnin yalnızca rakamlardan oluştuğunu kontrol eder

@@ -77,7 +77,7 @@ public class Ogrenci extends Kisi {
 
     // Not ortalaması 0-4 arasındaysa değiştirir
     public void setNotOrtalamasi(float notOrtalamasi) {
-        if (notOrtalamasi < 0 || notOrtalamasi > 4) {
+        if (Float.isNaN(notOrtalamasi) || notOrtalamasi < 0 || notOrtalamasi > 4) {
             throw new GecersizBilgiException("Not ortalaması 0-4 arasında olmalı.");
         }
         this.notOrtalamasi = notOrtalamasi;

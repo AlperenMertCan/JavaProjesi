@@ -2,6 +2,7 @@ package service;
 
 import exception.GecersizBilgiException;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -24,6 +25,8 @@ import util.GirdiKontrol;
 
 // Kulüp, üyelik ve başvuru işlemleri; verilere kayıt thread'i de eriştiği için metotlar synchronized
 public class KulupService {
+
+    private static final String AYIRICI = ";";
 
     private final Depo<Kulup> kulupler;
     private final Map<String, Ogrenci> ogrenciler;
@@ -245,16 +248,10 @@ public class KulupService {
     public synchronized void gorevAta(int kulupNo, String ogrenciNo, UyelikRolu rol, String gorev,
                                       LocalDate baslangicTarihi, short gorevSuresiAy, boolean imzaYetkisi) {
         KulupUyesi uye = uyeGetir(kulupNo, ogrenciNo);
-        if (uye.getDurum() != BasvuruDurumu.ONAYLANDI) {
-            throw new GecersizBilgiException("Görev yalnızca onaylı üyeye verilebilir.");
-        }
-        KulupUyesi baskan = baskanBul(kulupNo);
-        if (rol == UyelikRolu.BASKAN && baskan != null && !baskan.equals(uye)) {
-            throw new GecersizBilgiException("Kulübün başkanı var: " + baskan.getTamAd() + ". Önce görevden alın.");
-        }
+        gorevKontrol(uye, rol);
         YonetimKuruluUyesi yeni = new YonetimKuruluUyesi(uye, rol, gorev, baslangicTarihi, gorevSuresiAy, imzaYetkisi);
         uyeDegistir(uye, yeni);
-        bildir(yeni, kulupGetir(kulupNo).getAd() + " kulübündeki yeni göreviniz: " + yeni.getGorev());
+        bildir(yeni, kulupGetir(kulupNo).getAd() + ", yeni göreviniz: " + yeni.getGorev());
     }
 
     // Yönetim kurulu üyesini normal üyeliğe döndürür
@@ -297,11 +294,127 @@ public class KulupService {
 
     // Kayıtları dosyaya yazılacak satırlara çevirir
     public synchronized List<String> kayitSatirlari() {
-        return new ArrayList<>();
+        List<String> satirlar = new ArrayList<>();
+        for (Kulup kulup : kulupler.hepsi()) {
+            satirlar.add(String.join(AYIRICI, "KULUP", String.valueOf(kulup.getKulupNo()), kulup.getAd(),
+                    String.valueOf(kulup.getKategori()), kulup.getKurulusTarihi().toString()));
+        }
+        for (Kulup kulup : kulupler.hepsi()) {
+            if (kulup.getDanisman() != null) {
+                satirlar.add(danismanSatiri(kulup.getKulupNo(), kulup.getDanisman()));
+            }
+        }
+        for (Ogrenci ogrenci : ogrenciler.values()) {
+            satirlar.add(String.join(AYIRICI, "OGRENCI", ogrenci.getOgrenciNo(), ogrenci.getAd(),
+                    ogrenci.getSoyad(), ogrenci.getEposta(), ogrenci.getTelefon(), ogrenci.getBolum(),
+                    String.valueOf(ogrenci.getSinif()), String.valueOf(ogrenci.getNotOrtalamasi())));
+        }
+        for (List<KulupUyesi> uyeler : uyelikler.values()) {
+            for (KulupUyesi uye : uyeler) {
+                satirlar.add(uyeSatiri(uye));
+            }
+        }
+        return satirlar;
     }
 
-    // Dosyadan okunan bir satırı sisteme yükler
+    // Danışmanı dosya satırına çevirir
+    private String danismanSatiri(int kulupNo, AkademikDanisman danisman) {
+        return String.join(AYIRICI, "DANISMAN", String.valueOf(kulupNo), danisman.getSicilNo(), danisman.getAd(),
+                danisman.getSoyad(), danisman.getEposta(), danisman.getTelefon(), danisman.getUnvan(),
+                danisman.getBolum(), danisman.getOdaNo());
+    }
+
+    // Üyeliği dosya satırına çevirir, yönetim kurulu üyesinde görev bilgilerini ekler
+    private String uyeSatiri(KulupUyesi uye) {
+        String satir = String.join(AYIRICI, "UYE", String.valueOf(uye.getKulupNo()), uye.getOgrenciNo(),
+                uye.getRol().name(), uye.getDurum().name(), uye.getKayitTarihi().toString());
+        if (uye instanceof YonetimKuruluUyesi) {
+            YonetimKuruluUyesi yonetici = (YonetimKuruluUyesi) uye;
+            satir += AYIRICI + String.join(AYIRICI, yonetici.getGorev(), yonetici.getBaslangicTarihi().toString(),
+                    String.valueOf(yonetici.getGorevSuresiAy()), String.valueOf(yonetici.isImzaYetkisi()));
+        }
+        return satir;
+    }
+
+    // Dosyadan okunan bir satırı sisteme yükler, bozuk satırda exception fırlatır
     public synchronized void satirYukle(String satir) {
+        String[] alanlar = satir.split(AYIRICI, -1);
+        try {
+            switch (alanlar[0]) {
+                case "KULUP":
+                    kulupYukle(alanlar);
+                    break;
+                case "DANISMAN":
+                    danismanYukle(alanlar);
+                    break;
+                case "OGRENCI":
+                    ogrenciYukle(alanlar);
+                    break;
+                case "UYE":
+                    uyeYukle(alanlar);
+                    break;
+                default:
+                    throw new GecersizBilgiException("Bilinmeyen satır türü: " + alanlar[0]);
+            }
+        } catch (NumberFormatException e) {
+            throw new GecersizBilgiException("Satırda sayı olması gereken alan hatalı.");
+        } catch (DateTimeParseException e) {
+            throw new GecersizBilgiException("Satırdaki tarih hatalı.");
+        } catch (IllegalArgumentException e) {
+            throw new GecersizBilgiException("Satırdaki rol veya başvuru durumu hatalı.");
+        }
+    }
+
+    // Satırdaki alan sayısının doğru olduğunu kontrol eder
+    private void alanSayisiKontrol(String[] alanlar, int beklenen) {
+        if (alanlar.length != beklenen) {
+            throw new GecersizBilgiException(alanlar[0] + " satırındaki alan sayısı yanlış.");
+        }
+    }
+
+    // Kulüp satırını yükler
+    private void kulupYukle(String[] alanlar) {
+        alanSayisiKontrol(alanlar, 5);
+        int kulupNo = Integer.parseInt(alanlar[1]);
+        if (kulupBul(kulupNo) != null || alanlar[3].length() != 1) {
+            throw new GecersizBilgiException("Kulüp numarası tekrar ediyor veya kategori hatalı.");
+        }
+        kulupAdiKontrol(alanlar[2], kulupNo);
+        kulupEkle(new Kulup(kulupNo, alanlar[2], alanlar[3].charAt(0), LocalDate.parse(alanlar[4])));
+    }
+
+    // Danışman satırını yükler
+    private void danismanYukle(String[] alanlar) {
+        alanSayisiKontrol(alanlar, 10);
+        danismanAta(Integer.parseInt(alanlar[1]), new AkademikDanisman(alanlar[2], alanlar[3], alanlar[4],
+                alanlar[5], alanlar[6], alanlar[7], alanlar[8], alanlar[9]));
+    }
+
+    // Öğrenci satırını yükler
+    private void ogrenciYukle(String[] alanlar) {
+        alanSayisiKontrol(alanlar, 9);
+        ogrenciEkle(new Ogrenci(alanlar[1], alanlar[2], alanlar[3], alanlar[4], alanlar[5], alanlar[6],
+                Byte.parseByte(alanlar[7]), Float.parseFloat(alanlar[8])));
+    }
+
+    // Üyelik satırını yükler, rol UYE değilse yönetim kurulu üyesi oluşturur
+    private void uyeYukle(String[] alanlar) {
+        boolean yonetici = alanlar.length > 3 && UyelikRolu.valueOf(alanlar[3]) != UyelikRolu.UYE;
+        alanSayisiKontrol(alanlar, yonetici ? 10 : 6);
+        int kulupNo = Integer.parseInt(alanlar[1]);
+        Ogrenci ogrenci = ogrenciBul(alanlar[2]);
+        if (ogrenci == null || uyeBul(kulupNo, alanlar[2]) != null) {
+            throw new GecersizBilgiException("Üyeliğin öğrencisi kayıtlı değil veya üyelik tekrar ediyor.");
+        }
+        KulupUyesi uye = new KulupUyesi(ogrenci, kulupNo, UyelikRolu.UYE,
+                BasvuruDurumu.valueOf(alanlar[4]), LocalDate.parse(alanlar[5]));
+        if (yonetici) {
+            UyelikRolu rol = UyelikRolu.valueOf(alanlar[3]);
+            gorevKontrol(uye, rol);
+            uye = new YonetimKuruluUyesi(uye, rol, alanlar[6], LocalDate.parse(alanlar[7]),
+                    Short.parseShort(alanlar[8]), Boolean.parseBoolean(alanlar[9]));
+        }
+        uyelikler.get(kulupNo).add(uye);
     }
 
     // ===== Yardımcı metotlar =====
@@ -328,6 +441,17 @@ public class KulupService {
     private void uyeDegistir(KulupUyesi eski, KulupUyesi yeni) {
         List<KulupUyesi> uyeler = uyelikler.get(eski.getKulupNo());
         uyeler.set(uyeler.indexOf(eski), yeni);
+    }
+
+    // Üyenin onaylı olduğunu ve kulübe ikinci başkan atanmadığını kontrol eder
+    private void gorevKontrol(KulupUyesi uye, UyelikRolu rol) {
+        if (uye.getDurum() != BasvuruDurumu.ONAYLANDI) {
+            throw new GecersizBilgiException("Görev yalnızca onaylı üyeye verilebilir.");
+        }
+        KulupUyesi baskan = baskanBul(uye.getKulupNo());
+        if (rol == UyelikRolu.BASKAN && baskan != null && !baskan.equals(uye)) {
+            throw new GecersizBilgiException("Kulübün başkanı var: " + baskan.getTamAd() + ". Önce görevden alın.");
+        }
     }
 
     // Aynı adda başka kulüp varsa exception fırlatır
