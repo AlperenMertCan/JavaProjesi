@@ -5,8 +5,8 @@ BMT-209 Nesne Yönelimli Programlama Dönem Projesi
 kullanılan bir Java programıdır.
 
 GRUP ÜYELERİ
-  Alperen Mert Can
-  Muratcan Kudailğa
+  Alperen Mert Can - 25181616014
+  Muratcan Kudailğa - 25181616061
 
 JAVA SÜRÜMÜ
   JDK 27 ile geliştirildi. JDK 17 ve üstünde derlenir.
